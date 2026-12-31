@@ -30,6 +30,23 @@ class RestaurantOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class SearchDishOut(BaseModel):
+    id: int
+    restaurant_id: int
+    restaurant_name: str
+    name: str
+    category: str
+    description: str
+    price: int
+    image: str
+
+
+class SearchResponse(BaseModel):
+    dishes: list[SearchDishOut]
+    restaurants: list[RestaurantOut]
+    categories: list[str]
+
+
 class OrderItemIn(BaseModel):
     dish_id: int
     name: str

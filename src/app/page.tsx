@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Bike, Check, ChevronDown, Clock3, Coffee,
   CookingPot, CreditCard, Croissant, Fish, Heart, Home as HomeIcon, Leaf, LocateFixed,
@@ -41,6 +42,46 @@ type OrderRecord = {
   items: Array<{ name: string; price: number; quantity: number }>;
 };
 
+type SearchDish = {
+  id: number;
+  restaurant_id: number;
+  restaurant_name: string;
+  name: string;
+  category: string;
+  description: string;
+  price: number;
+  image: string;
+};
+
+type SearchResponse = {
+  dishes: SearchDish[];
+  restaurants: Restaurant[];
+  categories: string[];
+};
+
+type SearchOption =
+  | { type: "dish"; value: SearchDish }
+  | { type: "restaurant"; value: Restaurant }
+  | { type: "category"; value: string };
+
+type SearchPanelProps = {
+  query: string;
+  results: SearchResponse;
+  isOpen: boolean;
+  isLoading: boolean;
+  error: string;
+  highlightedIndex: number;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onQueryChange: (value: string) => void;
+  onSubmit: () => void;
+  onFocus: () => void;
+  onClear: () => void;
+  onClose: () => void;
+  onHighlight: (index: number) => void;
+  onSelect: (option: SearchOption) => void;
+  className?: string;
+};
+
 const categories = [
   { name: "Усі", icon: UtensilsCrossed },
   { name: "Піца", icon: Pizza },
@@ -74,10 +115,180 @@ const dishes = [
   { id: 108, name: "Круасан з кремом", category: "Десерти", price: 129, image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=85" },
 ];
 
+const emptySearchResults: SearchResponse = { dishes: [], restaurants: [], categories: [] };
+
+function getSearchOptions(results: SearchResponse): SearchOption[] {
+  return [
+    ...results.dishes.map((value) => ({ type: "dish" as const, value })),
+    ...results.restaurants.map((value) => ({ type: "restaurant" as const, value })),
+    ...results.categories.map((value) => ({ type: "category" as const, value })),
+  ];
+}
+
+function SearchPanel({
+  query,
+  results,
+  isOpen,
+  isLoading,
+  error,
+  highlightedIndex,
+  inputRef,
+  onQueryChange,
+  onSubmit,
+  onFocus,
+  onClear,
+  onClose,
+  onHighlight,
+  onSelect,
+  className = "",
+}: SearchPanelProps) {
+  const options = getSearchOptions(results);
+  const formRef = useRef<HTMLFormElement>(null);
+  const [suggestionPosition, setSuggestionPosition] = useState<React.CSSProperties | null>(null);
+  let optionIndex = 0;
+
+  useEffect(() => {
+    if (!isOpen || !query.trim()) return;
+    function updatePosition() {
+      const rect = formRef.current?.getBoundingClientRect();
+      if (rect) setSuggestionPosition({ position: "fixed", top: rect.bottom + 10, left: rect.left, width: rect.width, zIndex: 100 });
+    }
+    const frame = window.requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [isOpen, query]);
+
+  function renderOption(option: SearchOption) {
+    const index = optionIndex++;
+    const highlighted = highlightedIndex === index;
+    const commonProps = {
+      id: `search-option-${index}`,
+      type: "button" as const,
+      role: "option" as const,
+      "aria-selected": highlighted,
+      className: `search-option ${highlighted ? "highlighted" : ""}`,
+      onMouseEnter: () => onHighlight(index),
+      onClick: () => onSelect(option),
+    };
+
+    if (option.type === "dish") {
+      return (
+        <button {...commonProps} key={`dish-${option.value.id}`}>
+          <img className="search-option-image" src={option.value.image} alt="" />
+          <span className="search-option-copy"><strong>{option.value.name}</strong><small>{option.value.restaurant_name} · {option.value.category}</small></span>
+          <b className="search-option-price">{option.value.price} ₴</b>
+        </button>
+      );
+    }
+
+    if (option.type === "restaurant") {
+      return (
+        <button {...commonProps} key={`restaurant-${option.value.id}`}>
+          <img className="search-option-image" src={option.value.image} alt="" />
+          <span className="search-option-copy"><strong>{option.value.name}</strong><small>{option.value.category}</small></span>
+          <span className="search-option-rating"><Star size={14} fill="currentColor" />{option.value.rating}</span>
+        </button>
+      );
+    }
+
+    const Icon = categories.find((category) => category.name === option.value)?.icon ?? UtensilsCrossed;
+    return (
+      <button {...commonProps} key={`category-${option.value}`}>
+        <span className="search-option-category-icon"><Icon size={20} /></span>
+        <span className="search-option-copy"><strong>{option.value}</strong><small>Категорія меню</small></span>
+        <ArrowRight className="search-option-arrow" size={17} />
+      </button>
+    );
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key === "ArrowDown" && options.length) {
+      event.preventDefault();
+      onHighlight(highlightedIndex < 0 ? 0 : (highlightedIndex + 1) % options.length);
+      return;
+    }
+    if (event.key === "ArrowUp" && options.length) {
+      event.preventDefault();
+      onHighlight(highlightedIndex <= 0 ? options.length - 1 : highlightedIndex - 1);
+      return;
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (isOpen && highlightedIndex >= 0 && options[highlightedIndex]) onSelect(options[highlightedIndex]);
+      else onSubmit();
+    }
+  }
+
+  return (
+    <div className={`search-panel ${className}`}>
+      <form ref={formRef} className="search-box" role="search" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+        <Search className="search-leading-icon" size={20} aria-hidden="true" />
+        <input
+          role="combobox"
+          ref={inputRef}
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          onFocus={onFocus}
+          onKeyDown={handleKeyDown}
+          placeholder="Що хочете замовити?"
+          aria-label="Пошук страв, закладів або категорій"
+          aria-autocomplete="list"
+          aria-controls="search-suggestions"
+          aria-expanded={isOpen && Boolean(query.trim())}
+          aria-activedescendant={highlightedIndex >= 0 ? `search-option-${highlightedIndex}` : undefined}
+          autoComplete="off"
+        />
+        {query && <button className="search-clear" type="button" aria-label="Очистити пошук" onClick={onClear}><X size={16} /></button>}
+        <button className="search-submit" type="submit" aria-label="Шукати"><ArrowRight size={20} /></button>
+      </form>
+      {isOpen && query.trim() && suggestionPosition && typeof document !== "undefined" && createPortal(
+        <div className="search-suggestions" id="search-suggestions" style={suggestionPosition} role="listbox" aria-label="Результати пошуку">
+          {isLoading ? <p className="search-feedback"><span className="search-spinner" />Шукаємо…</p> : error ? (
+            <p className="search-feedback search-feedback-error">{error}</p>
+          ) : options.length === 0 ? (
+            <p className="search-feedback">За вашим запитом нічого не знайдено</p>
+          ) : (
+            <>
+              {results.dishes.length > 0 && <section className="search-group"><h3>Страви</h3>{results.dishes.map((value) => renderOption({ type: "dish", value }))}</section>}
+              {results.restaurants.length > 0 && <section className="search-group"><h3>Заклади</h3>{results.restaurants.map((value) => renderOption({ type: "restaurant", value }))}</section>}
+              {results.categories.length > 0 && <section className="search-group"><h3>Категорії</h3>{results.categories.map((value) => renderOption({ type: "category", value }))}</section>}
+            </>
+          )}
+        </div>,
+        document.body,
+      )}
+    </div>
+  );
+}
+
 export default function Home() {
   const [view, setView] = useState<"catalog" | "restaurant" | "checkout" | "orders" | "favorites" | "profile">("catalog");
   const [activeCategory, setActiveCategory] = useState("Усі");
   const [query, setQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResponse>(emptySearchResults);
+  const [searchResultsQuery, setSearchResultsQuery] = useState("");
+  const [submittedSearchResults, setSubmittedSearchResults] = useState<SearchResponse>(emptySearchResults);
+  const [submittedResultsQuery, setSubmittedResultsQuery] = useState("");
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const [searchErrorQuery, setSearchErrorQuery] = useState("");
+  const [searchUrlRevision, setSearchUrlRevision] = useState(0);
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchModalOpen, setSearchModalOpen] = useState(false);
+  const [highlightedSearchIndex, setHighlightedSearchIndex] = useState(-1);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchModalInputRef = useRef<HTMLInputElement>(null);
   const [favorites, setFavorites] = useState<number[]>([]);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant>(restaurants[0]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -104,18 +315,29 @@ export default function Home() {
   const cartNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const visibleRestaurants = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const result = restaurants.filter((restaurant) => {
+    const matchingIds = new Set([
+      ...submittedSearchResults.restaurants.map((restaurant) => restaurant.id),
+      ...submittedSearchResults.dishes.map((dish) => dish.restaurant_id),
+    ]);
+    const source = submittedQuery && submittedResultsQuery === submittedQuery
+      ? [
+          ...submittedSearchResults.restaurants.map((item) => restaurants.find((restaurant) => restaurant.id === item.id) ?? item),
+          ...restaurants.filter((restaurant) => matchingIds.has(restaurant.id) && !submittedSearchResults.restaurants.some((item) => item.id === restaurant.id)),
+        ]
+      : submittedQuery ? [] : restaurants;
+    const result = source.filter((restaurant) => {
       const categoryMatch = activeCategory === "Усі" || restaurant.category === activeCategory;
-      const searchMatch = !normalized || `${restaurant.name} ${restaurant.category}`.toLowerCase().includes(normalized);
       const deliveryMatch = !freeDeliveryOnly || restaurant.delivery === 0;
       const ratingMatch = !highRatingOnly || restaurant.rating >= 4.8;
-      return categoryMatch && searchMatch && deliveryMatch && ratingMatch;
+      return categoryMatch && deliveryMatch && ratingMatch;
     });
     if (sortBy === "rating") return [...result].sort((a, b) => b.rating - a.rating);
     if (sortBy === "time") return [...result].sort((a, b) => Number.parseInt(a.time) - Number.parseInt(b.time));
     return result;
-  }, [activeCategory, freeDeliveryOnly, highRatingOnly, query, sortBy]);
+  }, [activeCategory, freeDeliveryOnly, highRatingOnly, submittedResultsQuery, submittedSearchResults, submittedQuery, sortBy]);
+
+  const displayedSearchResults = submittedResultsQuery === submittedQuery ? submittedSearchResults : emptySearchResults;
+  const searchResultCount = displayedSearchResults.dishes.length + displayedSearchResults.restaurants.length + displayedSearchResults.categories.length;
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -138,6 +360,92 @@ export default function Home() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    const initialQuery = new URLSearchParams(window.location.search).get("search")?.trim() ?? "";
+    if (initialQuery) {
+      queueMicrotask(() => {
+        setQuery(initialQuery);
+        setSubmittedQuery(initialQuery);
+        setSubmittedResultsQuery("");
+        setView("catalog");
+      });
+    }
+
+    function syncSearchFromHistory() {
+      const nextQuery = new URLSearchParams(window.location.search).get("search")?.trim() ?? "";
+      setQuery(nextQuery);
+      setSubmittedQuery(nextQuery);
+      setSubmittedResultsQuery("");
+      setSubmittedSearchResults(emptySearchResults);
+      setSearchDropdownOpen(false);
+      setSearchLoading(Boolean(nextQuery));
+      setSearchError("");
+      setSearchErrorQuery("");
+      setSearchUrlRevision((revision) => revision + 1);
+      if (nextQuery) setView("catalog");
+    }
+
+    window.addEventListener("popstate", syncSearchFromHistory);
+    return () => window.removeEventListener("popstate", syncSearchFromHistory);
+  }, []);
+
+  useEffect(() => {
+    const normalized = query.trim();
+    if (!normalized) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setSearchLoading(true);
+      fetch(`http://127.0.0.1:8000/search?q=${encodeURIComponent(normalized)}`, { signal: controller.signal })
+        .then((response) => {
+          if (!response.ok) throw new Error("Не вдалося виконати пошук. Спробуйте ще раз.");
+          return response.json() as Promise<SearchResponse>;
+        })
+        .then((data) => {
+          setSearchResults({
+            dishes: Array.isArray(data.dishes) ? data.dishes : [],
+            restaurants: Array.isArray(data.restaurants) ? data.restaurants : [],
+            categories: Array.isArray(data.categories) ? data.categories : [],
+          });
+          setSearchResultsQuery(normalized);
+          if (new URLSearchParams(window.location.search).get("search")?.trim() === normalized) {
+            setSubmittedSearchResults({
+              dishes: Array.isArray(data.dishes) ? data.dishes : [],
+              restaurants: Array.isArray(data.restaurants) ? data.restaurants : [],
+              categories: Array.isArray(data.categories) ? data.categories : [],
+            });
+            setSubmittedResultsQuery(normalized);
+          }
+          setHighlightedSearchIndex(-1);
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+          setSearchError(error instanceof Error ? error.message : "Не вдалося виконати пошук. Спробуйте ще раз.");
+          setSearchErrorQuery(normalized);
+          setSearchResults(emptySearchResults);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearchLoading(false);
+        });
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, searchUrlRevision]);
+
+  useEffect(() => {
+    if (!searchDropdownOpen && !searchModalOpen) return;
+    function handleOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Element && event.target.closest(".search-panel, .search-modal-trigger, .search-suggestions")) return;
+      setSearchDropdownOpen(false);
+      setSearchModalOpen(false);
+    }
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointer);
+  }, [searchDropdownOpen, searchModalOpen]);
 
   useEffect(() => () => {
     if (cartNoticeTimer.current) clearTimeout(cartNoticeTimer.current);
@@ -170,6 +478,8 @@ export default function Home() {
       setCartOpen(false);
       setFilterOpen(false);
       setAddressOpen(false);
+      setSearchDropdownOpen(false);
+      setSearchModalOpen(false);
     }
     window.addEventListener("keydown", closeOverlays);
     return () => window.removeEventListener("keydown", closeOverlays);
@@ -243,9 +553,126 @@ export default function Home() {
   }
 
   function openCatalogSearch() {
+    if (view !== "catalog") {
+      setSearchModalOpen(true);
+      setSearchDropdownOpen(true);
+      queueMicrotask(() => searchModalInputRef.current?.focus());
+      return;
+    }
+    setSearchDropdownOpen(true);
+    document.getElementById("catalog-search")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => searchInputRef.current?.focus(), 250);
+  }
+
+  function closeSearchSuggestions() {
+    setSearchDropdownOpen(false);
+    setSearchModalOpen(false);
+    setHighlightedSearchIndex(-1);
+  }
+
+  function clearSearch() {
+    setQuery("");
+    setSubmittedQuery("");
+    setSubmittedResultsQuery("");
+    setSubmittedSearchResults(emptySearchResults);
+    setSearchResults(emptySearchResults);
+    setSearchError("");
+    setSearchErrorQuery("");
+    setSearchLoading(false);
+    setActiveCategory("Усі");
+    setSearchDropdownOpen(false);
+    setSearchModalOpen(false);
+    if (window.location.search) window.history.pushState({}, "", window.location.pathname);
+  }
+
+  function updateSearchQuery(value: string) {
+    setQuery(value);
+    setSearchLoading(Boolean(value.trim()));
+    setSearchError("");
+    setSearchErrorQuery("");
+    setSearchDropdownOpen(Boolean(value.trim()));
+    setHighlightedSearchIndex(-1);
+    if (!value.trim()) {
+      setSearchLoading(false);
+      setSearchError("");
+      setSearchErrorQuery("");
+      setSearchResults(emptySearchResults);
+      setSearchResultsQuery("");
+    }
+  }
+
+  function submitSearch() {
+    const normalized = query.trim();
+    if (!normalized) return;
+    setQuery(normalized);
+    setSubmittedQuery(normalized);
+    setSubmittedSearchResults(searchResultsQuery === normalized ? searchResults : emptySearchResults);
+    setSubmittedResultsQuery(searchResultsQuery === normalized ? normalized : "");
+    setActiveCategory("Усі");
+    setSearchDropdownOpen(false);
+    setSearchModalOpen(false);
+    setHighlightedSearchIndex(-1);
     setView("catalog");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    queueMicrotask(() => document.getElementById("catalog-search")?.querySelector("input")?.focus());
+    window.history.pushState({}, "", `/?search=${encodeURIComponent(normalized)}`);
+    setSearchError("");
+    setSearchErrorQuery("");
+    setSearchLoading(true);
+    setSearchUrlRevision((revision) => revision + 1);
+    window.setTimeout(() => document.getElementById("catalog-search-results")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
+
+  function selectSearchOption(option: SearchOption) {
+    setSearchDropdownOpen(false);
+    setSearchModalOpen(false);
+    setHighlightedSearchIndex(-1);
+    if (option.type === "category") {
+      setQuery("");
+      setSearchLoading(false);
+      setSearchError("");
+      setSearchErrorQuery("");
+      setSubmittedQuery("");
+      setSubmittedSearchResults(emptySearchResults);
+      setSubmittedResultsQuery("");
+      setActiveCategory(option.value);
+      if (window.location.search) window.history.pushState({}, "", window.location.pathname);
+      setView("catalog");
+      window.setTimeout(() => document.querySelector(".categories-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+      return;
+    }
+
+    if (option.type === "restaurant") {
+      setSubmittedQuery("");
+      setQuery("");
+      setSearchLoading(false);
+      setSearchError("");
+      setSearchErrorQuery("");
+      setSubmittedSearchResults(emptySearchResults);
+      setSubmittedResultsQuery("");
+      if (window.location.search) window.history.pushState({}, "", window.location.pathname);
+      openRestaurant(option.value);
+      return;
+    }
+
+    const restaurant = restaurants.find((item) => item.id === option.value.restaurant_id || item.name === option.value.restaurant_name);
+    setSubmittedQuery("");
+    setQuery("");
+    setSearchLoading(false);
+    setSearchError("");
+    setSearchErrorQuery("");
+    setSubmittedSearchResults(emptySearchResults);
+    setSubmittedResultsQuery("");
+    if (window.location.search) window.history.pushState({}, "", window.location.pathname);
+    if (restaurant) {
+      openRestaurant(restaurant);
+      return;
+    }
+    fetch(`http://127.0.0.1:8000/restaurants/${option.value.restaurant_id}`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Не вдалося відкрити заклад.");
+        return response.json() as Promise<Restaurant>;
+      })
+      .then(openRestaurant)
+      .catch((error: unknown) => setSearchError(error instanceof Error ? error.message : "Не вдалося відкрити заклад."));
   }
 
   async function placeOrder(event: React.FormEvent<HTMLFormElement>) {
@@ -323,10 +750,24 @@ export default function Home() {
             <div className="hero-copy">
               <p className="eyebrow">Доставка до 30 хвилин</p>
               <h1>Смачно.<br />Близько.<br /><span>Вчасно.</span></h1>
-              <div className="search-box" id="catalog-search">
-                <Search size={20} />
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Що хочете замовити?" aria-label="Пошук страв або ресторанів" />
-                <button type="button" aria-label="Знайти"><ArrowRight size={18} /></button>
+              <div id="catalog-search">
+                <SearchPanel
+                  className="hero-search-panel"
+                  query={query}
+                  results={searchResults}
+                  isOpen={searchDropdownOpen}
+                  isLoading={searchLoading}
+                  error={searchError}
+                  highlightedIndex={highlightedSearchIndex}
+                  inputRef={searchInputRef}
+                  onQueryChange={updateSearchQuery}
+                  onSubmit={submitSearch}
+                  onFocus={() => setSearchDropdownOpen(true)}
+                  onClear={clearSearch}
+                  onClose={closeSearchSuggestions}
+                  onHighlight={setHighlightedSearchIndex}
+                  onSelect={selectSearchOption}
+                />
               </div>
             </div>
             <div className="hero-art" aria-hidden="true">
@@ -335,6 +776,31 @@ export default function Home() {
               <div className="floating-card floating-time"><span className="floating-icon"><Bike size={16} /></span><span><strong>24 хв</strong><small>середня доставка</small></span></div>
             </div>
           </section>
+
+          {submittedQuery && (
+            <section className="catalog-search-results" id="catalog-search-results" aria-live="polite">
+              <div className="section-heading search-results-heading">
+                <div><p className="eyebrow dark">Пошук у каталозі</p><h2>Результати пошуку: {submittedQuery}</h2><p className="search-result-count">{submittedResultsQuery !== submittedQuery && searchErrorQuery !== submittedQuery ? "Шукаємо…" : `${searchResultCount} результатів`}</p></div>
+                <button className="text-link" type="button" onClick={clearSearch}>Очистити пошук <X size={15} /></button>
+              </div>
+              {submittedResultsQuery !== submittedQuery && searchErrorQuery !== submittedQuery ? <p className="search-results-feedback"><span className="search-spinner" />Шукаємо…</p> : searchError && searchErrorQuery === submittedQuery ? (
+                <p className="search-results-feedback search-feedback-error">{searchError}</p>
+              ) : searchResultCount === 0 ? (
+                <p className="search-results-feedback">За вашим запитом нічого не знайдено</p>
+              ) : displayedSearchResults.dishes.length > 0 ? (
+                <div className="search-results-dishes">
+                  {displayedSearchResults.dishes.map((dish) => (
+                    <article className="search-result-dish" key={dish.id}>
+                      <button type="button" className="search-result-dish-main" onClick={() => selectSearchOption({ type: "dish", value: dish })}>
+                        <img src={dish.image} alt="" /><span><small>{dish.restaurant_name} · {dish.category}</small><strong>{dish.name}</strong><b>{dish.price} ₴</b></span>
+                      </button>
+                      <button type="button" className="search-result-dish-add" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name} до кошика`}><Plus size={19} /></button>
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          )}
 
           <section className="quick-actions" aria-label="Швидкі дії">
             <button type="button" onClick={() => setActiveCategory("Усі")}><span className="quick-icon"><LocateFixed size={20} /></span><span><strong>Поруч зі мною</strong><small>Перевірено адресу</small></span></button>
@@ -420,9 +886,9 @@ export default function Home() {
                   </article>
                 ))}
               </div>
-            ) : (
+            ) : !submittedQuery ? (
               <div className="no-results"><Search size={26} /><h3>Нічого не знайдено</h3><p>Спробуйте іншу назву або категорію</p>              <button type="button" onClick={() => { setQuery(""); setActiveCategory("Усі"); setFreeDeliveryOnly(false); setHighRatingOnly(false); }}>Скинути пошук</button></div>
-            )}
+            ) : null}
           </section>
 
           <section className="benefits-section" aria-label="Переваги доставки">
@@ -583,6 +1049,31 @@ export default function Home() {
             </section>
           </div>
         </main>
+      )}
+
+      {searchModalOpen && view !== "catalog" && (
+        <div className="search-modal-backdrop">
+          <section className="search-modal search-panel-trigger" role="dialog" aria-modal="true" aria-label="Пошук страв і закладів">
+            <div className="search-modal-heading"><div><p className="eyebrow dark">Знайдіть улюблене</p><h2>Пошук</h2></div><button type="button" aria-label="Закрити пошук" onClick={closeSearchSuggestions}><X size={20} /></button></div>
+            <SearchPanel
+              className="modal-search-panel"
+              query={query}
+              results={searchResults}
+              isOpen={searchDropdownOpen}
+              isLoading={searchLoading}
+              error={searchError}
+              highlightedIndex={highlightedSearchIndex}
+              inputRef={searchModalInputRef}
+              onQueryChange={updateSearchQuery}
+              onSubmit={submitSearch}
+              onFocus={() => setSearchDropdownOpen(true)}
+              onClear={clearSearch}
+              onClose={closeSearchSuggestions}
+              onHighlight={setHighlightedSearchIndex}
+              onSelect={selectSearchOption}
+            />
+          </section>
+        </div>
       )}
 
       {cartOpen && (

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from .database import Base, engine, get_db
 from .models import Dish, Order, OrderItem, Restaurant
-from .schemas import OrderIn, OrderOut, RestaurantOut
+from .schemas import OrderIn, OrderOut, RestaurantOut, SearchResponse
 
 
 app = FastAPI(
@@ -68,6 +68,64 @@ def health() -> dict[str, str]:
 def categories(db: Session = Depends(get_db)) -> list[str]:
     rows = db.scalars(select(Restaurant.category).distinct()).all()
     return ["Усі", *sorted(rows)]
+
+
+@app.get("/search", response_model=SearchResponse)
+def search_catalog(
+    q: str = Query(min_length=1, max_length=100),
+    db: Session = Depends(get_db),
+) -> dict:
+    query = " ".join(q.split()).casefold()
+    if not query:
+        return {"dishes": [], "restaurants": [], "categories": []}
+
+    def relevance(*fields: str) -> tuple[int, int]:
+        matches = [field.casefold() for field in fields if field and query in field.casefold()]
+        if not matches:
+            return (3, 0)
+        if query in {match for match in matches}:
+            return (0, min(len(match) for match in matches))
+        if any(match.startswith(query) for match in matches):
+            return (1, min(len(match) for match in matches))
+        return (2, min(len(match) for match in matches))
+
+    restaurant_rows = list(db.scalars(select(Restaurant)).all())
+    matched_restaurants = [
+        restaurant for restaurant in restaurant_rows
+        if query in restaurant.name.casefold() or query in restaurant.category.casefold()
+    ]
+    matched_restaurants.sort(key=lambda restaurant: relevance(restaurant.name, restaurant.category))
+
+    dish_rows = db.execute(select(Dish, Restaurant.name).join(Restaurant, Dish.restaurant_id == Restaurant.id)).all()
+    matched_dishes = [
+        (dish, restaurant_name) for dish, restaurant_name in dish_rows
+        if any(query in field.casefold() for field in (dish.name, dish.category, dish.description, restaurant_name))
+    ]
+    matched_dishes.sort(key=lambda row: relevance(row[0].name, row[0].category, row[1], row[0].description))
+
+    category_rows = db.scalars(select(Restaurant.category).distinct()).all()
+    matched_categories = sorted(
+        (category for category in category_rows if query in category.casefold()),
+        key=lambda category: relevance(category),
+    )
+
+    return {
+        "dishes": [
+            {
+                "id": dish.id,
+                "restaurant_id": dish.restaurant_id,
+                "restaurant_name": restaurant_name,
+                "name": dish.name,
+                "category": dish.category,
+                "description": dish.description,
+                "price": dish.price,
+                "image": dish.image,
+            }
+            for dish, restaurant_name in matched_dishes
+        ],
+        "restaurants": matched_restaurants,
+        "categories": matched_categories,
+    }
 
 
 @app.get("/restaurants", response_model=list[RestaurantOut])
