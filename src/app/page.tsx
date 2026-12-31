@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Bike, ChevronDown, Clock3, Coffee,
+  ArrowLeft, ArrowRight, BadgeCheck, Bike, Check, ChevronDown, Clock3, Coffee,
   CookingPot, CreditCard, Croissant, Fish, Heart, Home as HomeIcon, Leaf, LocateFixed,
   MapPin, Minus, PackageCheck, Phone, Pizza, Plus, Sandwich, Search, ShoppingBag,
   SlidersHorizontal, Star, Store, UtensilsCrossed, UserRound, UserRoundCheck, X,
@@ -99,6 +99,9 @@ export default function Home() {
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [menuDishes, setMenuDishes] = useState(dishes);
   const [stateHydrated, setStateHydrated] = useState(false);
+  const [addedDishId, setAddedDishId] = useState<number | null>(null);
+  const [cartNotice, setCartNotice] = useState("");
+  const cartNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const visibleRestaurants = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -134,6 +137,10 @@ export default function Home() {
         setStateHydrated(true);
       }
     });
+  }, []);
+
+  useEffect(() => () => {
+    if (cartNoticeTimer.current) clearTimeout(cartNoticeTimer.current);
   }, []);
 
   useEffect(() => {
@@ -212,6 +219,14 @@ export default function Home() {
       if (existing) return current.map((item) => item.id === dish.id ? { ...item, quantity: item.quantity + 1 } : item);
       return [...current, { id: dish.id, name: dish.name, price: dish.price, quantity: 1, image: dish.image }];
     });
+    setAddedDishId(dish.id);
+    setCartNotice(dish.name);
+    if (cartNoticeTimer.current) clearTimeout(cartNoticeTimer.current);
+    cartNoticeTimer.current = setTimeout(() => {
+      setAddedDishId(null);
+      setCartNotice("");
+      cartNoticeTimer.current = null;
+    }, 2200);
   }
 
   function changeQuantity(id: number, delta: number) {
@@ -273,6 +288,12 @@ export default function Home() {
 
   return (
     <div className="app-shell">
+      {cartNotice && (
+        <div className="cart-toast" role="status" aria-live="polite" aria-atomic="true">
+          <span className="cart-toast-check"><Check size={22} strokeWidth={3} /></span>
+          <span><strong>Додано до кошика</strong><small>{cartNotice}</small></span>
+        </div>
+      )}
       <header className="topbar">
         <button className="brand" type="button" onClick={() => setView("catalog")} aria-label="Smak — головна">
           <span className="brand-mark"><Store size={20} strokeWidth={2.4} /></span>
@@ -349,10 +370,10 @@ export default function Home() {
             <div className="popular-dishes-grid">
               {dishes.slice(4).map((dish) => (
                 <article className="popular-dish" key={dish.id}>
-                  <button type="button" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name}`}>
+                  <button className={addedDishId === dish.id ? "added" : ""} type="button" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name}`}>
                     <img src={dish.image} alt={dish.name} />
                     <span className="popular-dish-info"><small>{dish.category}</small><strong>{dish.name}</strong><b>{dish.price} ₴</b></span>
-                    <span className="popular-dish-add"><Plus size={17} /></span>
+                    <span className="popular-dish-add">{addedDishId === dish.id ? <Check size={22} strokeWidth={3} /> : <Plus size={21} />}</span>
                   </button>
                 </article>
               ))}
@@ -451,7 +472,7 @@ export default function Home() {
               {menuDishes.map((dish) => (
                 <article className="dish-card" key={dish.id}>
                   <img src={dish.image} alt={dish.name} />
-                  <div><h3>{dish.name}</h3><p>Фірмова страва · 390 г</p><div><strong>{dish.price} ₴</strong><button type="button" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name}`}><Plus size={18} /></button></div></div>
+                  <div><h3>{dish.name}</h3><p>Фірмова страва · 390 г</p><div><strong>{dish.price} ₴</strong><button className={addedDishId === dish.id ? "added" : ""} type="button" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name}`}>{addedDishId === dish.id ? <Check size={22} strokeWidth={3} /> : <Plus size={21} />}</button></div></div>
                 </article>
               ))}
             </div>
