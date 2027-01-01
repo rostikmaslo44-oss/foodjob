@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Bike, Check, ChevronDown, Clock3, Coffee,
-  CookingPot, CreditCard, Croissant, Fish, Heart, Home as HomeIcon, Leaf, LocateFixed,
-  MapPin, Minus, PackageCheck, Phone, Pizza, Plus, Sandwich, Search, ShoppingBag,
+  CookingPot, CreditCard, Croissant, Fish, Hamburger, Heart, Home as HomeIcon, Leaf, LocateFixed,
+  MapPin, Minus, PackageCheck, Phone, Pizza, Plus, Search, ShoppingBag,
   SlidersHorizontal, Star, Store, UtensilsCrossed, UserRound, UserRoundCheck, X,
 } from "lucide-react";
 
@@ -86,7 +86,7 @@ const categories = [
   { name: "Усі", icon: UtensilsCrossed },
   { name: "Піца", icon: Pizza },
   { name: "Суші", icon: Fish },
-  { name: "Бургери", icon: Sandwich },
+  { name: "Бургери", icon: Hamburger },
   { name: "Здорове", icon: Leaf },
   { name: "Азійська", icon: CookingPot },
   { name: "Десерти", icon: Croissant },
@@ -94,26 +94,67 @@ const categories = [
 ];
 
 const restaurants: Restaurant[] = [
-  { id: 1, name: "Mama Pizza", category: "Піца", rating: 4.9, reviews: "1.2 тис.", time: "20–30 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=85", accent: "#f1b76b", badge: "Хіт тижня" },
-  { id: 2, name: "Sushi Story", category: "Суші", rating: 4.8, reviews: "840", time: "25–35 хв", fee: "від 29 ₴", delivery: 29, image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85", accent: "#9cc8c2" },
-  { id: 3, name: "Green & Tasty", category: "Здорове", rating: 4.7, reviews: "620", time: "15–25 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85", accent: "#b8cc76", badge: "Здорове" },
-  { id: 4, name: "Burger House", category: "Бургери", rating: 4.9, reviews: "2.1 тис.", time: "20–35 хв", fee: "від 35 ₴", delivery: 35, image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85", accent: "#df9a67" },
-  { id: 5, name: "Smak Asia", category: "Азійська", rating: 4.7, reviews: "510", time: "30–40 хв", fee: "від 25 ₴", delivery: 25, image: "https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?auto=format&fit=crop&w=900&q=85", accent: "#d8b69c" },
-  { id: 6, name: "Sweet Corner", category: "Десерти", rating: 4.9, reviews: "390", time: "15–25 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85", accent: "#edbcc8", badge: "Новинка" },
-  { id: 7, name: "Coffee Room", category: "Кава", rating: 4.8, reviews: "760", time: "10–20 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85", accent: "#be9b79" },
-  { id: 8, name: "Grill Yard", category: "Бургери", rating: 4.6, reviews: "430", time: "25–40 хв", fee: "від 39 ₴", delivery: 39, image: "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=900&q=85", accent: "#c9a76d" },
+  { id: 1, name: "Мама Піца", category: "Піца", rating: 4.9, reviews: "1,2 тис.", time: "20–30 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=900&q=85", accent: "#f1b76b", badge: "Хіт тижня" },
+  { id: 2, name: "Суші Сторі", category: "Суші", rating: 4.8, reviews: "840", time: "25–35 хв", fee: "від 55 ₴", delivery: 55, image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85", accent: "#9cc8c2" },
+  { id: 3, name: "Зелено і Смачно", category: "Здорове", rating: 4.7, reviews: "620", time: "15–25 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=900&q=85", accent: "#b8cc76", badge: "Здорове" },
+  { id: 4, name: "Бургерна", category: "Бургери", rating: 4.9, reviews: "2,1 тис.", time: "20–35 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=85", accent: "#df9a67" },
+  { id: 5, name: "Смак Азії", category: "Азійська", rating: 4.7, reviews: "510", time: "30–40 хв", fee: "від 59 ₴", delivery: 59, image: "https://images.unsplash.com/photo-1569050467447-ce54b3bbc37d?auto=format&fit=crop&w=900&q=85", accent: "#d8b69c" },
+  { id: 6, name: "Солодкий Кут", category: "Десерти", rating: 4.9, reviews: "390", time: "15–25 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=900&q=85", accent: "#edbcc8", badge: "Новинка" },
+  { id: 7, name: "Кав'ярня", category: "Кава", rating: 4.8, reviews: "760", time: "10–20 хв", fee: "Безкоштовно", delivery: 0, image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85", accent: "#be9b79" },
+  { id: 8, name: "Гриль Двір", category: "Бургери", rating: 4.6, reviews: "430", time: "25–40 хв", fee: "від 59 ₴", delivery: 59, image: "https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?auto=format&fit=crop&w=900&q=85", accent: "#c9a76d" },
+  { id: 9, name: "Піца Двір", category: "Піца", rating: 4.8, reviews: "580", time: "25–35 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=900&q=85", accent: "#e5bd84" },
+  { id: 10, name: "Токіо Рол", category: "Суші", rating: 4.7, reviews: "690", time: "30–40 хв", fee: "від 59 ₴", delivery: 59, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=900&q=85", accent: "#9cc8c2" },
+  { id: 11, name: "Боул і Зелень", category: "Здорове", rating: 4.8, reviews: "470", time: "20–30 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=85", accent: "#b8cc76" },
+  { id: 12, name: "Курячий Бургер", category: "Бургери", rating: 4.8, reviews: "530", time: "20–30 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=900&q=85", accent: "#df9a67", badge: "Новинка" },
+  { id: 13, name: "Раменна", category: "Азійська", rating: 4.9, reviews: "720", time: "25–35 хв", fee: "від 59 ₴", delivery: 59, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=900&q=85", accent: "#d8b69c" },
+  { id: 14, name: "Кондитерська Лавка", category: "Десерти", rating: 4.8, reviews: "350", time: "20–30 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=85", accent: "#edbcc8" },
+  { id: 15, name: "Кава і Зерно", category: "Кава", rating: 4.7, reviews: "610", time: "15–25 хв", fee: "від 49 ₴", delivery: 49, image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=900&q=85", accent: "#be9b79" },
+  { id: 16, name: "Соковитий Бургер", category: "Бургери", rating: 4.7, reviews: "390", time: "25–35 хв", fee: "від 55 ₴", delivery: 55, image: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=900&q=85", accent: "#c9a76d" },
 ];
 
 const dishes = [
   { id: 101, name: "Пепероні з медом", category: "Піца", price: 289, image: "https://images.unsplash.com/photo-1574071318508-1cdbab80d002?auto=format&fit=crop&w=700&q=85" },
   { id: 102, name: "Маргарита з базиліком", category: "Піца", price: 249, image: "https://images.unsplash.com/photo-1579751626657-72bc17010498?auto=format&fit=crop&w=700&q=85" },
   { id: 103, name: "Філадельфія сет", category: "Суші", price: 529, image: "https://images.unsplash.com/photo-1553621042-f6e147245754?auto=format&fit=crop&w=700&q=85" },
-  { id: 104, name: "Burger & Fries", category: "Бургери", price: 319, image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=700&q=85" },
+  { id: 104, name: "Бургер із картоплею", category: "Бургери", price: 319, image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=700&q=85" },
   { id: 105, name: "Рамен з куркою", category: "Азійська", price: 239, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=700&q=85" },
-  { id: 106, name: "Бургер Smoky", category: "Бургери", price: 279, image: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=700&q=85" },
+  { id: 106, name: "Димний бургер", category: "Бургери", price: 289, image: "https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=700&q=85" },
   { id: 107, name: "Боул із лососем", category: "Здорове", price: 349, image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=700&q=85" },
-  { id: 108, name: "Круасан з кремом", category: "Десерти", price: 129, image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=85" },
+  { id: 108, name: "Круасан із кремом", category: "Десерти", price: 149, image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=700&q=85" },
+  { id: 109, name: "Піца чотири сири", category: "Піца", price: 339, image: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=85" },
+  { id: 110, name: "Каліфорнія з лососем", category: "Суші", price: 429, image: "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=700&q=85" },
+  { id: 111, name: "Курячий бургер", category: "Бургери", price: 299, image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?auto=format&fit=crop&w=700&q=85" },
+  { id: 113, name: "Рамен із яловичиною", category: "Азійська", price: 289, image: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=700&q=85" },
+  { id: 114, name: "Салат «Цезар»", category: "Здорове", price: 269, image: "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=700&q=85" },
+  { id: 115, name: "Чізкейк із ягодами", category: "Десерти", price: 189, image: "https://images.unsplash.com/photo-1533134242443-d4fd215305ad?auto=format&fit=crop&w=700&q=85" },
+  { id: 116, name: "Капучино", category: "Кава", price: 95, image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=85" },
+  { id: 117, name: "Лате", category: "Кава", price: 109, image: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=85" },
 ];
+
+const restaurantNameTranslations: Record<string, string> = {
+  "Mama Pizza": "Мама Піца",
+  "Sushi Story": "Суші Сторі",
+  "Green & Tasty": "Зелено і Смачно",
+  "Burger House": "Бургерна",
+  "Smak Asia": "Смак Азії",
+  "Sweet Corner": "Солодкий Кут",
+  "Coffee Room": "Кав'ярня",
+  "Grill Yard": "Гриль Двір",
+};
+
+const dishNameTranslations: Record<string, string> = {
+  "Burger & Fries": "Бургер із картоплею",
+  "Бургер Smoky": "Димний бургер",
+  "Круасан з кремом": "Круасан із кремом",
+};
+
+function localizeRestaurant(restaurant: Restaurant): Restaurant {
+  return { ...restaurant, name: restaurantNameTranslations[restaurant.name] ?? restaurant.name };
+}
+
+function localizeDish<T extends { name: string }>(dish: T): T {
+  return { ...dish, name: dishNameTranslations[dish.name] ?? dish.name };
+}
 
 const emptySearchResults: SearchResponse = { dishes: [], restaurants: [], categories: [] };
 
@@ -180,7 +221,7 @@ function SearchPanel({
       return (
         <button {...commonProps} key={`dish-${option.value.id}`}>
           <img className="search-option-image" src={option.value.image} alt="" />
-          <span className="search-option-copy"><strong>{option.value.name}</strong><small>{option.value.restaurant_name} · {option.value.category}</small></span>
+          <span className="search-option-copy"><strong>{dishNameTranslations[option.value.name] ?? option.value.name}</strong><small>{restaurantNameTranslations[option.value.restaurant_name] ?? option.value.restaurant_name} · {option.value.category}</small></span>
           <b className="search-option-price">{option.value.price} ₴</b>
         </button>
       );
@@ -190,7 +231,7 @@ function SearchPanel({
       return (
         <button {...commonProps} key={`restaurant-${option.value.id}`}>
           <img className="search-option-image" src={option.value.image} alt="" />
-          <span className="search-option-copy"><strong>{option.value.name}</strong><small>{option.value.category}</small></span>
+          <span className="search-option-copy"><strong>{restaurantNameTranslations[option.value.name] ?? option.value.name}</strong><small>{option.value.category}</small></span>
           <span className="search-option-rating"><Star size={14} fill="currentColor" />{option.value.rating}</span>
         </button>
       );
@@ -231,7 +272,7 @@ function SearchPanel({
 
   return (
     <div className={`search-panel ${className}`}>
-      <form ref={formRef} className="search-box" role="search" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+      <form ref={formRef} className={`search-box ${query ? "has-query" : ""}`} role="search" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
         <Search className="search-leading-icon" size={20} aria-hidden="true" />
         <input
           role="combobox"
@@ -313,6 +354,7 @@ export default function Home() {
   const [addedDishId, setAddedDishId] = useState<number | null>(null);
   const [cartNotice, setCartNotice] = useState("");
   const cartNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const restaurantsSectionRef = useRef<HTMLElement>(null);
 
   const visibleRestaurants = useMemo(() => {
     const matchingIds = new Set([
@@ -321,7 +363,7 @@ export default function Home() {
     ]);
     const source = submittedQuery && submittedResultsQuery === submittedQuery
       ? [
-          ...submittedSearchResults.restaurants.map((item) => restaurants.find((restaurant) => restaurant.id === item.id) ?? item),
+          ...submittedSearchResults.restaurants.map((item) => restaurants.find((restaurant) => restaurant.id === item.id) ?? localizeRestaurant(item)),
           ...restaurants.filter((restaurant) => matchingIds.has(restaurant.id) && !submittedSearchResults.restaurants.some((item) => item.id === restaurant.id)),
         ]
       : submittedQuery ? [] : restaurants;
@@ -403,18 +445,15 @@ export default function Home() {
           return response.json() as Promise<SearchResponse>;
         })
         .then((data) => {
-          setSearchResults({
-            dishes: Array.isArray(data.dishes) ? data.dishes : [],
-            restaurants: Array.isArray(data.restaurants) ? data.restaurants : [],
+          const localizedResults = {
+            dishes: Array.isArray(data.dishes) ? data.dishes.map(localizeDish) : [],
+            restaurants: Array.isArray(data.restaurants) ? data.restaurants.map(localizeRestaurant) : [],
             categories: Array.isArray(data.categories) ? data.categories : [],
-          });
+          };
+          setSearchResults(localizedResults);
           setSearchResultsQuery(normalized);
           if (new URLSearchParams(window.location.search).get("search")?.trim() === normalized) {
-            setSubmittedSearchResults({
-              dishes: Array.isArray(data.dishes) ? data.dishes : [],
-              restaurants: Array.isArray(data.restaurants) ? data.restaurants : [],
-              categories: Array.isArray(data.categories) ? data.categories : [],
-            });
+            setSubmittedSearchResults(localizedResults);
             setSubmittedResultsQuery(normalized);
           }
           setHighlightedSearchIndex(-1);
@@ -510,16 +549,30 @@ export default function Home() {
     setFavorites((current) => current.includes(id) ? current.filter((favorite) => favorite !== id) : [...current, id]);
   }
 
+  function selectCategory(categoryName: string) {
+    setActiveCategory(categoryName);
+    window.requestAnimationFrame(() => {
+      restaurantsSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   function openRestaurant(restaurant: Restaurant) {
-    setSelectedRestaurant(restaurant);
+    const localizedRestaurant = localizeRestaurant(restaurant);
+    const categoryMenu = dishes.filter((dish) => dish.category === localizedRestaurant.category);
+    setSelectedRestaurant(localizedRestaurant);
+    setMenuDishes(categoryMenu);
     setView("restaurant");
-    fetch(`http://127.0.0.1:8000/dishes?restaurant_id=${restaurant.id}`)
+    fetch(`http://127.0.0.1:8000/dishes?restaurant_id=${localizedRestaurant.id}`)
       .then((response) => response.ok ? response.json() : [])
       .then((data: typeof dishes) => {
-        if (Array.isArray(data) && data.length) setMenuDishes(data);
-        else setMenuDishes(dishes);
+        const backendDishes = Array.isArray(data) ? data.map(localizeDish) : [];
+        const mergedMenu = [
+          ...backendDishes,
+          ...categoryMenu.filter((dish) => !backendDishes.some((menuDish) => menuDish.name === dish.name)),
+        ];
+        setMenuDishes(mergedMenu.length ? mergedMenu : categoryMenu);
       })
-      .catch(() => setMenuDishes(dishes));
+      .catch(() => setMenuDishes(categoryMenu));
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -633,10 +686,9 @@ export default function Home() {
       setSubmittedQuery("");
       setSubmittedSearchResults(emptySearchResults);
       setSubmittedResultsQuery("");
-      setActiveCategory(option.value);
+      selectCategory(option.value);
       if (window.location.search) window.history.pushState({}, "", window.location.pathname);
       setView("catalog");
-      window.setTimeout(() => document.querySelector(".categories-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
       return;
     }
 
@@ -792,7 +844,7 @@ export default function Home() {
                   {displayedSearchResults.dishes.map((dish) => (
                     <article className="search-result-dish" key={dish.id}>
                       <button type="button" className="search-result-dish-main" onClick={() => selectSearchOption({ type: "dish", value: dish })}>
-                        <img src={dish.image} alt="" /><span><small>{dish.restaurant_name} · {dish.category}</small><strong>{dish.name}</strong><b>{dish.price} ₴</b></span>
+                        <img src={dish.image} alt="" /><span><small>{restaurantNameTranslations[dish.restaurant_name] ?? dish.restaurant_name} · {dish.category}</small><strong>{dishNameTranslations[dish.name] ?? dish.name}</strong><b>{dish.price} ₴</b></span>
                       </button>
                       <button type="button" className="search-result-dish-add" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name} до кошика`}><Plus size={19} /></button>
                     </article>
@@ -803,16 +855,16 @@ export default function Home() {
           )}
 
           <section className="quick-actions" aria-label="Швидкі дії">
-            <button type="button" onClick={() => setActiveCategory("Усі")}><span className="quick-icon"><LocateFixed size={20} /></span><span><strong>Поруч зі мною</strong><small>Перевірено адресу</small></span></button>
-            <button type="button" onClick={() => setActiveCategory("Здорове")}><span className="quick-icon lime"><Leaf size={20} /></span><span><strong>Здоровий вибір</strong><small>Свіже та збалансовано</small></span></button>
-            <button type="button" onClick={() => setActiveCategory("Десерти")}><span className="quick-icon peach"><Clock3 size={20} /></span><span><strong>Швидка доставка</strong><small>До 30 хвилин</small></span></button>
+            <button type="button" onClick={() => selectCategory("Усі")}><span className="quick-icon"><LocateFixed size={20} /></span><span><strong>Поруч зі мною</strong><small>Перевірено адресу</small></span></button>
+            <button type="button" onClick={() => selectCategory("Здорове")}><span className="quick-icon lime"><Leaf size={20} /></span><span><strong>Здоровий вибір</strong><small>Свіже та збалансовано</small></span></button>
+            <button type="button" onClick={() => selectCategory("Десерти")}><span className="quick-icon peach"><Clock3 size={20} /></span><span><strong>Швидка доставка</strong><small>До 30 хвилин</small></span></button>
           </section>
 
           <section className="categories-section">
             <div className="section-heading"><div><p className="eyebrow dark">Меню на кожен смак</p><h2>Що замовляємо?</h2></div></div>
             <div className="categories">
               {categories.map((category) => (
-                <button className={`category ${activeCategory === category.name ? "active" : ""}`} type="button" key={category.name} onClick={() => setActiveCategory(category.name)}>
+                <button className={`category ${activeCategory === category.name ? "active" : ""}`} type="button" key={category.name} aria-pressed={activeCategory === category.name} onClick={() => selectCategory(category.name)}>
                   <span className="category-icon"><category.icon size={27} strokeWidth={1.8} /></span>
                   <span>{category.name}</span>
                 </button>
@@ -822,19 +874,19 @@ export default function Home() {
 
           <section className="promos">
             <article className="promo promo-peach">
-              <div className="promo-copy"><span className="promo-label">Пропозиція тижня</span><h3>Знижка −30% на перше замовлення</h3><button type="button" onClick={() => setActiveCategory("Піца")}>Обрати піцу <ArrowRight size={15} /></button></div>
+              <div className="promo-copy"><span className="promo-label">Пропозиція тижня</span><h3>Знижка −30% на перше замовлення</h3><button type="button" onClick={() => selectCategory("Піца")}>Обрати піцу <ArrowRight size={15} /></button></div>
               <img src="https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=700&q=85" alt="Піца" />
             </article>
             <article className="promo promo-blue">
-              <div className="promo-copy"><span className="promo-label">Безпечно і швидко</span><h3>Доставка від 49 ₴ у ваш район</h3><button type="button" onClick={() => setActiveCategory("Усі")}>До закладів <ArrowRight size={15} /></button></div>
-              <div className="promo-route" aria-hidden="true"><span /><Bike size={34} /><span /></div>
+              <div className="promo-copy"><span className="promo-label">Безпечно і швидко</span><h3>Доставка від 49 ₴ у ваш район</h3><button type="button" onClick={() => selectCategory("Усі")}>До закладів <ArrowRight size={15} /></button></div>
+              <div className="promo-route" aria-hidden="true"><span /><Bike size={58} /><span /></div>
             </article>
           </section>
 
           <section className="popular-dishes">
-            <div className="section-heading"><div><p className="eyebrow dark">Замовляють зараз</p><h2>Популярні страви</h2></div><button className="text-link" type="button" onClick={() => setActiveCategory("Усі")}>Усі пропозиції <ArrowRight size={15} /></button></div>
+            <div className="section-heading"><div><p className="eyebrow dark">Замовляють зараз</p><h2>Популярні страви</h2></div><button className="text-link" type="button" onClick={() => selectCategory("Усі")}>Усі пропозиції <ArrowRight size={15} /></button></div>
             <div className="popular-dishes-grid">
-              {dishes.slice(4).map((dish) => (
+              {dishes.map((dish) => (
                 <article className="popular-dish" key={dish.id}>
                   <button className={addedDishId === dish.id ? "added" : ""} type="button" onClick={() => addToCart(dish)} aria-label={`Додати ${dish.name}`}>
                     <img src={dish.image} alt={dish.name} />
@@ -848,16 +900,16 @@ export default function Home() {
 
           <section className="editorial-grid" aria-label="Добірки">
             <article className="editorial-card editorial-warm">
-              <div><span>Для вечора</span><h3>Комфортна їжа та затишок вдома</h3><button type="button" onClick={() => setActiveCategory("Бургери")}>Подивитися <ArrowRight size={14} /></button></div>
+              <div><span>Для вечора</span><h3>Комфортна їжа та затишок вдома</h3><button type="button" onClick={() => selectCategory("Бургери")}>Подивитися <ArrowRight size={14} /></button></div>
               <img src="https://images.unsplash.com/photo-1565299507177-b0ac66763828?auto=format&fit=crop&w=700&q=85" alt="Страви для вечора" />
             </article>
             <article className="editorial-card editorial-cool">
-              <div><span>Легко і свіже</span><h3>Збалансовані обіди на кожен день</h3><button type="button" onClick={() => setActiveCategory("Здорове")}>До здорового меню <ArrowRight size={14} /></button></div>
+              <div><span>Легко і свіже</span><h3>Збалансовані обіди на кожен день</h3><button type="button" onClick={() => selectCategory("Здорове")}>До здорового меню <ArrowRight size={14} /></button></div>
               <img src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=700&q=85" alt="Здорові страви" />
             </article>
           </section>
 
-          <section className="restaurants-section">
+          <section className="restaurants-section" ref={restaurantsSectionRef}>
             <div className="section-heading restaurants-heading">
               <div><p className="eyebrow dark">Популярне поруч</p><h2>Заклади у вашому районі</h2></div>
               <button className={`filter-button ${(freeDeliveryOnly || highRatingOnly || sortBy !== "popular") ? "active" : ""}`} type="button" onClick={() => setFilterOpen(true)}><SlidersHorizontal size={17} /><span>Фільтри</span>{(freeDeliveryOnly || highRatingOnly || sortBy !== "popular") && <b />}</button>
